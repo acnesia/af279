@@ -52,6 +52,11 @@ main{margin:16px auto}header{margin-bottom:12px}h1{font-size:16px}small,p,footer
 </style>
 <main>
 <header><h1>Air France<i></i>AF279</h1><small>17 – 18 déc. 2026</small></header>
+<article style="margin-bottom:14px;padding:15px 5%;border-color:#71e8ce55" aria-live="polite">
+<small style="color:#7cebd6;letter-spacing:1.4px;font-weight:700">● &nbsp; NOUVELLES DU BORD</small>
+<div id="notice" style="font-size:20px;font-weight:650;overflow-wrap:anywhere;white-space:pre-line">On commence le décollage ! ✈️</div>
+<p id="stamp">18 décembre vers 00 h 08 à Tokyo · 17 décembre vers 16 h 08 à Paris</p>
+</article>
 <article>
 <div class="sky">
 <svg class="scene" viewBox="0 0 850 180" preserveAspectRatio="none" aria-hidden="true">
@@ -67,7 +72,7 @@ main{margin:16px auto}header{margin-bottom:12px}h1{font-size:16px}small,p,footer
 <path id="arc" d="M143 125Q425 -62 707 125" fill="none" stroke="#dcf2ff" stroke-width="2" stroke-dasharray="5 7"/>
 <g fill="#90eaff"><circle cx="143" cy="125" r="6"/><circle cx="707" cy="125" r="6"/></g>
 <path id="jet" fill="white" d="M25 0Q24 -4 15 -4H5L-9 -23H-15L-8 -4H-18L-23 -10H-26L-24 0L-26 10H-23L-18 4H-8L-15 23H-9L5 4H15Q24 4 25 0"/>
-</svg><div class="duration">14 h 55 de vol</div></div>
+</svg><div class="duration">14 h 55 prévues</div></div>
 <div class="info">
 <div class="row route">
 <div><h2>Tokyo <em>HND</em></h2><small>Haneda</small><b class="time">23 h 30</b><small>Jeudi 17 décembre</small><small class="accent">15 h 30 à Paris</small><small>Terminal 3 · Porte 149</small></div>
@@ -78,7 +83,7 @@ main{margin:16px auto}header{margin-bottom:12px}h1{font-size:16px}small,p,footer
 <p id="phase"></p>
 </div></article>
 <section>
-<div><small>Décollage prévu</small><output id="dep" role="timer"></output></div>
+<div><small>Début du décollage</small><output id="dep" role="timer"></output></div>
 <div><small>Arrivée prévue</small><output id="arr" role="timer"></output></div>
 </section>
 <a href="https://www.flightradar24.com/data/flights/af279" target="_blank" rel="noopener noreferrer">
@@ -103,7 +108,7 @@ for(let x=0;x<850;x+=15){
  for(let k=0;k<6;k++)skyline+='<rect x="'+(x+rand()*12)+'" y="'+(y+rand()*36)+'" width="2" height="2" fill="#ffca94"/>';
 }
 el('city').innerHTML=skyline;
-const start=Date.parse('2026-12-17T23:30:00+09:00'), end=Date.parse('2026-12-18T06:25:00+01:00');
+const start=Date.parse('2026-12-18T00:08:00+09:00'), end=Date.parse('2026-12-18T06:25:00+01:00');
 function countdown(ms){
  if(ms<=0)return '00:00:00';
  const s=Math.ceil(ms/1000);
@@ -118,9 +123,9 @@ const tokyoClock=clock('Asia/Tokyo','tokyo','td'),parisClock=clock('Europe/Paris
 function tick(){
  const now=Date.now(),f=Math.min(1,Math.max(0,(now-start)/(end-start)));
  tokyoClock(now);parisClock(now);
- el('dep').textContent=countdown(start-now);
+ el('dep').textContent=now>=start?'00 h 08':countdown(start-now);
  el('arr').textContent=countdown(end-now);
- el('phase').textContent=(now<start?'Départ à venir':now<end?'En vol selon les horaires':'Heure d’arrivée prévue dépassée')+' · Retards non pris en compte. '+(now>=end?'Atterrissage à confirmer sur Flightradar24.':'');
+ el('phase').textContent=(now<start?'Départ à venir':now<end?'Estimation depuis 00 h 08 à Tokyo':'Heure d’arrivée prévue dépassée')+' · Arrivée selon l’horaire initial. '+(now>=end?'Atterrissage à confirmer sur Flightradar24.':'');
  el('percent').textContent=Math.floor(100*f)+' %';
  el('bar').style.width=f*100+'%';
  const arc=el('arc'),pt=arc.getPointAtLength(f*arc.getTotalLength());
