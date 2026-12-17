@@ -49,13 +49,39 @@ main{margin:16px auto}header{margin-bottom:12px}h1{font-size:16px}small,p,footer
 .progress,a{font-size:14px}.clocks output{font-size:18px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+</style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+main>a{display:flex}
+#world{height:clamp(285px,46vw,410px);background:#172748;isolation:isolate}
+#world a{display:inline;padding:0;border-radius:0;font:inherit;background:none;color:#254469}
+#world .leaflet-bar a{display:block;background:white;font:bold 21px/30px system-ui}
+#world .leaflet-tooltip{background:#101b30;border:0;color:white;font-weight:700;box-shadow:none}
+#world .leaflet-tooltip:before{display:none}
+.pad{padding:16px 4%}
+.mapbox{margin-bottom:14px}
+button,input,select,textarea{font:inherit;border-radius:12px;border:1px solid #385779;padding:10px;color:white;background:#172748}
+button{cursor:pointer;color:#8ae5ff;font-weight:650}
+button:hover{background:#23426a}
+#admin{margin-bottom:16px}
+#admin :is(input,select,textarea,button){display:block;width:100%;margin:5px 0 12px}
+#admin button{background:#8ae5ff;color:#10203a}
+#sync{font-size:12px;margin-top:5px}
+#world .air{filter:drop-shadow(0 2px 4px #0009)}
+</style><script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <main>
-<header><h1>Air France<i></i>AF279</h1><small>17 – 18 déc. 2026</small></header>
+<header><h1>Air France<i></i>AF279</h1><small>17 – 18 déc. 2026</small></header><article hidden id="admin" class="pad">
+<form id="publish">
+<div class="row"><b>AF279 · Espace de publication</b><button type="button" id="closePanel" style="width:auto">Fermer</button></div>
+<label>Étape du vol<select id="stage"><option>Décollage</option><option selected>En vol</option><option>Descente</option><option>Atterrissage</option><option>Arrivés</option></select></label>
+<label>Message public<textarea id="note" rows="3" maxlength="260" placeholder="Tout va bien à bord !" required></textarea></label>
+<label>Arrivée le 18 décembre à Paris<input type="time" id="eta" value="06:25" required></label>
+<p>Seul le compte acnesia peut mettre à jour le suivi. Sur GitHub, garde le titre proposé et valide avec « Create » ou « Créer ». Le message sera public.</p>
+<button>Continuer sur GitHub ↗</button>
+</form></article>
 <article style="margin-bottom:14px;padding:15px 5%;border-color:#71e8ce55" aria-live="polite">
 <small style="color:#7cebd6;letter-spacing:1.4px;font-weight:700">● &nbsp; NOUVELLES DU BORD</small>
 <div id="notice" style="font-size:20px;font-weight:650;overflow-wrap:anywhere;white-space:pre-line">On commence le décollage ! ✈️</div>
-<p id="stamp">18 décembre vers 00 h 08 à Tokyo · 17 décembre vers 16 h 08 à Paris</p>
+<p id="stamp">18 décembre vers 00 h 08 à Tokyo · 17 décembre vers 16 h 08 à Paris</p><p id="sync"></p>
 </article>
 <article>
 <div class="sky">
@@ -72,11 +98,11 @@ main{margin:16px auto}header{margin-bottom:12px}h1{font-size:16px}small,p,footer
 <path id="arc" d="M143 125Q425 -62 707 125" fill="none" stroke="#dcf2ff" stroke-width="2" stroke-dasharray="5 7"/>
 <g fill="#90eaff"><circle cx="143" cy="125" r="6"/><circle cx="707" cy="125" r="6"/></g>
 <path id="jet" fill="white" d="M25 0Q24 -4 15 -4H5L-9 -23H-15L-8 -4H-18L-23 -10H-26L-24 0L-26 10H-23L-18 4H-8L-15 23H-9L5 4H15Q24 4 25 0"/>
-</svg><div class="duration">14 h 55 prévues</div></div>
+</svg><div class="duration">AF279 · HND → CDG</div></div>
 <div class="info">
 <div class="row route">
-<div><h2>Tokyo <em>HND</em></h2><small>Haneda</small><b class="time">23 h 30</b><small>Jeudi 17 décembre</small><small class="accent">15 h 30 à Paris</small><small>Terminal 3 · Porte 149</small></div>
-<div class="right"><h2>Paris <em>CDG</em></h2><small>Charles de Gaulle</small><b class="time">06 h 25</b><small>Vendredi 18 décembre</small><small class="accent">14 h 25 à Tokyo</small><small>Terminal 2E</small></div>
+<div><h2>Tokyo <em>HND</em></h2><small>Haneda</small><b class="time">23 h 30</b><small>Prévu le 17 décembre</small><small class="accent">15 h 30 à Paris</small><small>Terminal 3 · Porte 149</small></div>
+<div class="right"><h2>Paris <em>CDG</em></h2><small>Charles de Gaulle</small><b class="time" id="arrivalTime">06 h 25</b><small>Vendredi 18 décembre</small><small class="accent" id="localArrival">14 h 25 à Tokyo</small><small>Terminal 2E</small></div>
 </div>
 <div class="row progress"><b>Progression estimée</b><b id="percent"></b></div>
 <div class="track"><div id="bar"></div></div>
@@ -84,9 +110,13 @@ main{margin:16px auto}header{margin-bottom:12px}h1{font-size:16px}small,p,footer
 </div></article>
 <section>
 <div><small>Début du décollage</small><output id="dep" role="timer"></output></div>
-<div><small>Arrivée prévue</small><output id="arr" role="timer"></output></div>
+<div><small id="arrLabel">Arrivée prévue</small><output id="arr" role="timer"></output></div>
 </section>
-<a href="https://www.flightradar24.com/data/flights/af279" target="_blank" rel="noopener noreferrer">
+<article class="mapbox">
+<div class="row pad"><b>Trajet illustratif</b><button id="focusPlane">Centrer sur l’avion</button></div>
+<div id="world" aria-label="Carte interactive du trajet illustratif de Tokyo à Paris"><p class="pad">Chargement de la carte…</p></div>
+<div class="pad"><p><span id="mapError" hidden>Fond de carte indisponible. </span>La position est simulée à partir du temps écoulé sur un trajet possible via le Pacifique. La route réelle peut être très différente.</p></div>
+</article><a href="https://www.flightradar24.com/data/flights/af279" target="_blank" rel="noopener noreferrer">
 <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><path d="M12 12L21 3"/><circle cx="12" cy="12" r="1"/></svg>
 Suivre en direct sur Flightradar24 ↗</a>
 <p style="text-align:center;margin-top:8px">Choisissez le départ du 17 décembre à Tokyo.</p>
@@ -108,7 +138,7 @@ for(let x=0;x<850;x+=15){
  for(let k=0;k<6;k++)skyline+='<rect x="'+(x+rand()*12)+'" y="'+(y+rand()*36)+'" width="2" height="2" fill="#ffca94"/>';
 }
 el('city').innerHTML=skyline;
-const start=Date.parse('2026-12-18T00:08:00+09:00'), end=Date.parse('2026-12-18T06:25:00+01:00');
+const start=Date.parse('2026-12-18T00:08:00+09:00');let end=Date.parse('2026-12-18T06:25:00+01:00');
 function countdown(ms){
  if(ms<=0)return '00:00:00';
  const s=Math.ceil(ms/1000);
@@ -121,16 +151,87 @@ function clock(timeZone,id,dateId){
 }
 const tokyoClock=clock('Asia/Tokyo','tokyo','td'),parisClock=clock('Europe/Paris','paris','pd');
 function tick(){
- const now=Date.now(),f=Math.min(1,Math.max(0,(now-start)/(end-start)));
+ const now=Date.now(),f=arrived?1:Math.min(1,Math.max(0,(now-start)/(end-start)));
  tokyoClock(now);parisClock(now);
  el('dep').textContent=now>=start?'00 h 08':countdown(start-now);
- el('arr').textContent=countdown(end-now);
- el('phase').textContent=(now<start?'Départ à venir':now<end?'Estimation depuis 00 h 08 à Tokyo':'Heure d’arrivée prévue dépassée')+' · Arrivée selon l’horaire initial. '+(now>=end?'Atterrissage à confirmer sur Flightradar24.':'');
+ el('arr').textContent=arrived?'À Paris':countdown(end-now);
+ el('phase').textContent=arrived?'Arrivée confirmée depuis le bord.':now>=end?'Heure d’arrivée prévue dépassée · Atterrissage à confirmer.':'Estimation depuis le début du décollage à 00 h 08 à Tokyo.';
+ redraw(f);
  el('percent').textContent=Math.floor(100*f)+' %';
  el('bar').style.width=f*100+'%';
  const arc=el('arc'),pt=arc.getPointAtLength(f*arc.getTotalLength());
  el('jet').setAttribute('transform','translate('+pt.x+' '+pt.y+') rotate('+Math.atan((pt.x-425)*187/(282*282))*180/Math.PI+')');
 }
+let arrived=false, redraw=()=>{};
+function panel(){
+ el('admin').hidden=location.hash!=='#cockpit';
+ if(!el('admin').hidden)el('admin').scrollIntoView()
+}
+window.addEventListener('hashchange',panel);panel();
+el('closePanel').onclick=()=>{location.hash='';panel()};
+el('publish').onsubmit=e=>{
+ e.preventDefault();
+ if(!el('note').value.trim()){el('note').focus();return}
+ const title='AF279 · '+el('stage').value+' · '+el('eta').value;
+ location.assign('https://github.com/acnesia/af279/issues/new?'+new URLSearchParams({title,body:el('note').value.trim()}))
+};
+function applyNews(data){
+ const item=data.find(x=>x.user?.id===58370064&&!x.pull_request&&x.body?.trim()&&/^AF279 · (Décollage|En vol|Descente|Atterrissage|Arrivés)( · ([01]\d|2[0-3]):[0-5]\d)?$/.test(x.title));
+ if(!item)throw Error();
+ const [,stage,eta='06:25']=item.title.split(' · ');
+ const when=Date.parse(item.created_at);
+ const stamp=zone=>new Intl.DateTimeFormat('fr-FR',{timeZone:zone,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(when);
+ el('notice').textContent=item.body.trim().slice(0,300);
+ el('stamp').textContent=stage+' · '+stamp('Asia/Tokyo')+' à Tokyo · '+stamp('Europe/Paris')+' à Paris';
+ arrived=stage==='Arrivés';
+ end=Date.parse('2026-12-18T'+eta+':00+01:00');
+ if(!el('eta').dataset.edited)el('eta').value=eta;
+ el('arrivalTime').textContent=eta.replace(':',' h ');
+ el('localArrival').textContent=new Intl.DateTimeFormat('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'}).format(end).replace(':',' h ')+' à Tokyo';
+ el('arrLabel').textContent=arrived?'Arrivée confirmée':eta==='06:25'?'Arrivée prévue':'Arrivée estimée';
+ tick()
+}
+el('eta').oninput=()=>el('eta').dataset.edited='1';
+async function refresh(){
+ try{
+ const response=await fetch('https://api.github.com/repos/acnesia/af279/issues?creator=acnesia&state=open&sort=created&direction=desc&per_page=20',{cache:'no-cache',credentials:'omit'});
+ if(!response.ok)throw Error();
+ applyNews(await response.json());
+ el('sync').textContent='Actualisation automatique · toutes les 90 s'
+ }catch{el('sync').textContent='Actualisation indisponible · vérifiez la date du message.'}
+}
+refresh();setInterval(()=>{if(!document.hidden)refresh()},90000);
+function initMap(){
+ if(!window.L){el('world').innerHTML='<p class="pad">Carte indisponible. Consultez le suivi sur Flightradar24.</p>';el('focusPlane').hidden=true;return}
+ el('world').replaceChildren();
+ const map=L.map('world',{scrollWheelZoom:false,zoomSnap:0.1,minZoom:0,maxZoom:12});
+ const tiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);
+ tiles.once('tileerror',()=>{if(!tiles.loadedTiles)el('mapError').hidden=false});
+ tiles.on('tileload',()=>{tiles.loadedTiles=true;el('mapError').hidden=true});
+ const route=[[35.55,139.78],[39,148],[46,162],[52,180],[58,198],[64,218],[70,245],[73,271],[72,295],[68,320],[61,342],[54,355],[49.01,362.55]];
+ const line=L.polyline(route,{color:'#bdcde3',weight:2,dashArray:'5 7'}).addTo(map);
+ const done=L.polyline([],{color:'#6ce4ff',weight:3}).addTo(map);
+ const all=()=>map.fitBounds(line.getBounds(),{padding:[35,35]});all();
+ for(const [pt,name] of [[route[0],'Tokyo'],[route.at(-1),'Paris']]){
+ L.circleMarker(pt,{radius:5,color:'#8ae5ff',fillOpacity:1}).addTo(map).bindTooltip(name,{permanent:true,direction:'bottom',offset:[0,8]})
+ }
+ const distances=[0];
+ for(let i=1;i<route.length;i++)distances.push(distances[i-1]+map.distance(route[i-1],route[i]));
+ const plane=L.marker(route[0],{title:'Position simulée',icon:L.divIcon({className:'air',iconSize:[34,34],html:'<svg width="34" height="34" viewBox="-30 -30 60 60"><path fill="white" stroke="#124865" stroke-width="2" d="'+el('jet').getAttribute('d')+'"/></svg>'})}).addTo(map).bindPopup('AF279 · Position simulée');
+ let focused=false;
+ el('focusPlane').onclick=()=>{focused=!focused;if(focused)map.setView(plane.getLatLng(),5);else all();el('focusPlane').textContent=focused?'Voir le trajet':'Centrer sur l’avion'};
+ let last=-1;
+ redraw=f=>{
+ if(f===last)return;last=f;
+ const d=f*distances.at(-1);
+ let i=1;while(i<route.length-1&&distances[i]<d)i++;
+ const a=map.project(route[i-1],8),b=map.project(route[i],8),v=b.subtract(a);
+ const p=map.unproject(a.add(v.multiplyBy((d-distances[i-1])/(distances[i]-distances[i-1]))),8);
+ plane.setLatLng(p);plane.getElement().firstChild.style.transform='rotate('+Math.atan2(v.y,v.x)+'rad)';
+ done.setLatLngs([...route.slice(0,i),p])
+ };tick()
+}
+window.addEventListener('DOMContentLoaded',initMap);
 tick();setInterval(tick,1000);document.addEventListener('visibilitychange',tick);
 </script>
 </html>
